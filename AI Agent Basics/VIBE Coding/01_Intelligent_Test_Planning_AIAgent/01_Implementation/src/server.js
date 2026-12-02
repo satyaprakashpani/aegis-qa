@@ -5,7 +5,7 @@ const cors = require("cors");
 const dotenv = require("dotenv");
 const { getPlanIssues, getPlanText } = require("./backend/planValidation");
 
-if (process.env.VERCEL !== "1") {
+if (!process.env.VERCEL) {
   dotenv.config({
     path: path.resolve(__dirname, "../../../../../.env"),
     override: true,
@@ -227,5 +227,18 @@ app.post("/api/test-plan", async (req, res) => {
     });
   }
 });
+
+if (!process.env.VERCEL) {
+  const publicPath = path.resolve(__dirname, "../public");
+  if (fs.existsSync(publicPath)) {
+    app.use(express.static(publicPath));
+    app.get("*", (_req, res) => res.sendFile(path.join(publicPath, "index.html")));
+  }
+
+  const port = Number(process.env.PORT || 3001);
+  app.listen(port, () => {
+    console.log(`Server listening on http://localhost:${port}`);
+  });
+}
 
 module.exports = app;

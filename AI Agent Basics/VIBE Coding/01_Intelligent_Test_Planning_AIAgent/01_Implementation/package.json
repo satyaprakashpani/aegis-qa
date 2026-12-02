@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "scripts": {
     "install:all": "npm install && npm install --prefix src/frontend",
-    "dev": "node src/backend/server.js",
-    "start": "node src/backend/server.js",
+    "dev": "node src/server.js",
+    "start": "node src/server.js",
     "test": "node --test src/backend/planValidation.test.js"
   },
   "dependencies": {

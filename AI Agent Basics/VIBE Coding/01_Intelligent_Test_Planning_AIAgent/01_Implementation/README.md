@@ -62,11 +62,13 @@ and set **Root Directory** to:
 AI Agent Basics/VIBE Coding/01_Intelligent_Test_Planning_AIAgent/01_Implementation
 ```
 
-The Express API is exported from `src/server.js`; the frontend build writes
-static assets to `public/`, which Vercel serves separately from the function.
-`vercel.json` installs both dependency sets and builds the frontend. The
-deployed app bundles `src/backend/Test_Plan_Template.md` because the canonical
-template in `../01_Plan` is outside the Vercel project root.
+The Express app is exported from `src/server.js` through `api/index.js`.
+`vercel.json` rewrites `/api/...` requests to that function, includes the
+bundled test-plan template, installs both dependency sets, and builds the
+frontend. The frontend build writes static assets to `public/`, which Vercel
+serves separately from the function. The deployed app bundles
+`src/backend/Test_Plan_Template.md` because the canonical template in
+`../01_Plan` is outside the Vercel project root.
 
 **Protect the deployment before adding credentials.** In Vercel Project
 Settings → Deployment Protection, select **All Deployments** and enable

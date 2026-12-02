@@ -3,9 +3,15 @@
   "installCommand": "npm ci && npm ci --prefix src/frontend",
   "buildCommand": "npm run build --prefix src/frontend",
   "functions": {
-    "src/server.js": {
+    "api/index.js": {
       "includeFiles": "src/backend/Test_Plan_Template.md",
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    }
+  ]
 }
