@@ -39,6 +39,12 @@ The name suits an autonomous quality system because AEGIS is intended to provide
 
 I started with standalone learning projects covering LLM basics and prompt engineering, then explored Claude skills such as a test-plan creator and an API response validator. I’m bringing those experiments together into AEGIS: a framework for applying agentic workflows to software quality.
 
+## Vibe Coding: Jira Test Plan Generator
+
+The Vibe Coding project is a standalone prototype, not an integrated AEGIS framework feature. It provides a React interface and a Node.js/Express backend that reads a Jira issue, uses Groq to generate a test plan from the supplied template, and displays the formatted result. The generator checks required sections and test-scenario rows, and flags incomplete output rather than presenting it as a complete plan.
+
+The implementation, design, planning template, and setup instructions are in [01_Intelligent_Test_Planning_AIAgent](AI%20Agent%20Basics/VIBE%20Coding/01_Intelligent_Test_Planning_AIAgent/). See its [implementation README](AI%20Agent%20Basics/VIBE%20Coding/01_Intelligent_Test_Planning_AIAgent/01_Implementation/README.md) for installation, configuration, and run commands. Jira and Groq credentials are read by the backend from the repository-root `.env` file and must not be committed.
+
 ## Prompt Engineering: RICEPOT Method
 
 RICEPOT is a structured prompt format explored as implemented learning work; it is not part of the planned AEGIS framework.

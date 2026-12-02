@@ -1,0 +1,16 @@
+{
+  "name": "aegis-jira-test-plan-generator",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix src/frontend",
+    "dev": "node src/backend/server.js",
+    "start": "node src/backend/server.js",
+    "test": "node --test src/backend/planValidation.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
