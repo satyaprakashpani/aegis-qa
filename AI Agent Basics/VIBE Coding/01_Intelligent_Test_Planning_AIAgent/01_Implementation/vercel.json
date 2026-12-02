@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm ci && npm ci --prefix src/frontend",
+  "buildCommand": "npm run build --prefix src/frontend",
+  "functions": {
+    "src/server.js": {
+      "includeFiles": "src/backend/Test_Plan_Template.md",
+      "maxDuration": 60
+    }
+  }
+}

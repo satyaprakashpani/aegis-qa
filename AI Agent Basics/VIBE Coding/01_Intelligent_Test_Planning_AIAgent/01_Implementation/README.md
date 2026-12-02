@@ -52,3 +52,47 @@ The backend retries once when required sections, scenario rows, or the final
 review instruction are missing, and rejects output stopped by the model token
 limit. Jira retrieval and plan generation require working Jira and Groq
 credentials and network access.
+
+## Deploy to Vercel
+
+The app includes Vercel configuration. In Vercel, import this Git repository
+and set **Root Directory** to:
+
+```text
+AI Agent Basics/VIBE Coding/01_Intelligent_Test_Planning_AIAgent/01_Implementation
+```
+
+The Express API is exported from `src/server.js`; the frontend build writes
+static assets to `public/`, which Vercel serves separately from the function.
+`vercel.json` installs both dependency sets and builds the frontend. The
+deployed app bundles `src/backend/Test_Plan_Template.md` because the canonical
+template in `../01_Plan` is outside the Vercel project root.
+
+**Protect the deployment before adding credentials.** In Vercel Project
+Settings → Deployment Protection, select **All Deployments** and enable
+**Vercel Authentication**. The app has no separate user login, so deploying it
+without access protection would expose Jira-backed and Groq-backed API
+operations to anyone who can reach the URL.
+
+Add these environment variables in the Vercel project settings for each
+environment where you intend to use the app:
+
+- `JIRA_BASE_URL`
+- `JIRA_EMAIL`
+- `JIRA_TOKEN`
+- `GROQ_API_KEY`
+
+Do not put credentials in the repository or paste them into chat. Rotate any
+Vercel token that has been shared outside your local environment.
+
+Alternatively, deploy from a terminal authenticated locally with Vercel CLI:
+
+```powershell
+cd "AI Agent Basics\VIBE Coding\01_Intelligent_Test_Planning_AIAgent\01_Implementation"
+vercel login
+vercel link
+vercel deploy --prod
+```
+
+Complete the Vercel login in the terminal/browser and add secrets through the
+Vercel dashboard. Do not pass tokens on the command line.
