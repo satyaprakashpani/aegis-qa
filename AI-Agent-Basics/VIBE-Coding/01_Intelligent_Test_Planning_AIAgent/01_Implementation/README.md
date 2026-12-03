@@ -28,7 +28,7 @@ Keep credentials in the root `.env`; do not commit them.
 From the repository root, run these commands in PowerShell:
 
 ```powershell
-cd "AI Agent Basics\VIBE Coding\01_Intelligent_Test_Planning_AIAgent\01_Implementation"
+cd "AI-Agent-Basics\VIBE-Coding\01_Intelligent_Test_Planning_AIAgent\01_Implementation"
 npm install
 npm install --prefix src/frontend
 npm run build --prefix src/frontend
@@ -59,7 +59,7 @@ The app includes Vercel configuration. In Vercel, import this Git repository
 and set **Root Directory** to:
 
 ```text
-AI Agent Basics/VIBE Coding/01_Intelligent_Test_Planning_AIAgent/01_Implementation
+AI-Agent-Basics/VIBE-Coding/01_Intelligent_Test_Planning_AIAgent/01_Implementation
 ```
 
 The Express app is exported from `src/server.js` through `api/index.js`.
@@ -90,7 +90,7 @@ Vercel token that has been shared outside your local environment.
 Alternatively, deploy from a terminal authenticated locally with Vercel CLI:
 
 ```powershell
-cd "AI Agent Basics\VIBE Coding\01_Intelligent_Test_Planning_AIAgent\01_Implementation"
+cd "AI-Agent-Basics\VIBE-Coding\01_Intelligent_Test_Planning_AIAgent\01_Implementation"
 vercel login
 vercel link
 vercel deploy --prod
