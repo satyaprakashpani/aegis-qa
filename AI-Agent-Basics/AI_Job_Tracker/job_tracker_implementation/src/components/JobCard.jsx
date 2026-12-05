@@ -1,5 +1,6 @@
 import { useDraggable } from "@dnd-kit/core";
 import { daysSince, formatDate, isFollowUpDue } from "../utils/dates";
+import { getNextScheduledRound } from "../utils/rounds";
 
 export default function JobCard({ job, onEdit, onDelete }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
@@ -13,6 +14,7 @@ export default function JobCard({ job, onEdit, onDelete }) {
     : undefined;
   const elapsed = daysSince(job.applied);
   const followUpDue = isFollowUpDue(job.followUp);
+  const nextRound = getNextScheduledRound(job.rounds);
   const ageLabel =
     elapsed === null
       ? "No applied date"
@@ -58,6 +60,15 @@ export default function JobCard({ job, onEdit, onDelete }) {
         <div className="follow-up-badge">
           <span aria-hidden="true">◷</span>
           Follow-up due
+        </div>
+      )}
+
+      {job.rounds?.length > 0 && (
+        <div className="job-card-round-summary">
+          <span>
+            Round {nextRound ? nextRound.index + 1 : job.rounds.length}/{job.rounds.length}
+          </span>
+          {nextRound && <span>Next: {formatDate(nextRound.round.date)}</span>}
         </div>
       )}
 

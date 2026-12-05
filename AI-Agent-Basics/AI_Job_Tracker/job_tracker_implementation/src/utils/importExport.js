@@ -1,5 +1,6 @@
 import { PRIORITIES, STATUSES } from "../constants.js";
 import { parseDate } from "./dates.js";
+import { getNextScheduledRound, normalizeRounds } from "./rounds.js";
 import { SOURCE_OPTIONS } from "./source.js";
 
 function isRecord(value) {
@@ -88,8 +89,7 @@ export function parseBackup(text) {
       throw new Error(`Job ${jobIndex} has invalid status history.`);
     }
 
-    const rounds = item.rounds ?? [];
-    if (!Array.isArray(rounds)) throw new Error(`Job ${jobIndex} rounds must be a list.`);
+    const rounds = normalizeRounds(item.rounds, jobIndex);
 
     return {
       id: item.id,
@@ -120,7 +120,7 @@ function csvCell(value) {
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-export function jobsToCSV(jobs, formatDate) {
+export function jobsToCSV(jobs, formatDate, today) {
   const columns = [
     ["Company", (job) => job.company],
     ["Role", (job) => job.role],
@@ -133,6 +133,11 @@ export function jobsToCSV(jobs, formatDate) {
     ["Notes", (job) => job.notes],
     ["Status", (job) => job.status],
     ["Priority", (job) => job.priority],
+    ["Rounds", (job) => (job.rounds ?? []).length],
+    [
+      "Next round date",
+      (job) => formatDate(getNextScheduledRound(job.rounds, today)?.round.date),
+    ],
     ["Follow-up", (job) => formatDate(job.followUp)],
     ["Tags", (job) => job.tags.join("; ")],
   ];

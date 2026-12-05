@@ -29,6 +29,47 @@ test("imports version 1 JSON and normalizes dates to ISO", () => {
   assert.deepEqual(jobs[0].tags, ["product", "design"]);
 });
 
+test("validates and normalizes imported interview rounds", () => {
+  const jobs = parseBackup(
+    JSON.stringify({
+      version: 1,
+      jobs: [
+        {
+          ...validJob,
+          rounds: [
+            {
+              id: "round-1",
+              type: "Technical",
+              date: "10/12/2026",
+              time: "15:00",
+              interviewer: "",
+              mode: "Video",
+              outcome: "Scheduled",
+              notes: "",
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  assert.equal(jobs[0].rounds[0].date, "2026-12-10");
+  assert.throws(
+    () =>
+      parseBackup(
+        JSON.stringify({
+          version: 1,
+          jobs: [
+            {
+              ...validJob,
+              rounds: [{ id: "round-1", type: "Unknown", date: "2026-12-10" }],
+            },
+          ],
+        }),
+      ),
+    /unsupported type/,
+  );
+});
+
 test("rejects malformed, unsupported, or duplicate job data", () => {
   assert.throws(() => parseBackup("not json"), /valid JSON/);
   assert.throws(() => parseBackup(JSON.stringify({ version: 2, jobs: [] })), /version 1/);
@@ -54,4 +95,41 @@ test("exports CSV with display dates and escaped quotes", () => {
   assert.match(csv, /"Example, Inc\."/);
   assert.match(csv, /"04\/12\/2026"/);
   assert.match(csv, /"Line one, ""quoted"""/);
+  assert.match(csv, /"Rounds","Next round date"/);
+  assert.match(csv, /"0",""/);
+});
+
+test("exports interview round count and the next scheduled date", () => {
+  const csv = jobsToCSV(
+    [
+      {
+        ...validJob,
+        rounds: [
+          {
+            id: "round-1",
+            type: "Recruiter Screen",
+            date: "2026-12-04",
+            time: "09:00",
+            interviewer: "",
+            mode: "Phone",
+            outcome: "Passed",
+            notes: "",
+          },
+          {
+            id: "round-2",
+            type: "Technical",
+            date: "2026-12-10",
+            time: "15:00",
+            interviewer: "",
+            mode: "Video",
+            outcome: "Scheduled",
+            notes: "",
+          },
+        ],
+      },
+    ],
+    (date) => (date ? `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}` : ""),
+    "2026-12-05",
+  );
+  assert.match(csv, /"2","10\/12\/2026"/);
 });

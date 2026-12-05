@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { PRIORITIES, STATUSES } from "../constants";
+import {
+  PRIORITIES,
+  ROUND_MODES,
+  ROUND_OUTCOMES,
+  ROUND_TYPES,
+  STATUSES,
+} from "../constants";
 import { formatDate, parseDate, todayISO } from "../utils/dates";
 import { detectSource, SOURCE_OPTIONS } from "../utils/source";
 
@@ -21,9 +27,14 @@ function makeForm(job) {
   };
 }
 
-export default function JobModal({ job, resumes, onClose, onSave }) {
+export default function JobModal({ job, resumes, onClose, onSave, onDownloadRound }) {
   const [form, setForm] = useState(() => makeForm(job));
   const [errors, setErrors] = useState({});
+  const [activeTab, setActiveTab] = useState("details");
+  const [rounds, setRounds] = useState(() =>
+    (job?.rounds ?? []).map((round) => ({ ...round, date: formatDate(round.date) })),
+  );
+  const [roundErrors, setRoundErrors] = useState({});
   const dialogRef = useRef(null);
   const appliedPickerRef = useRef(null);
   const followUpPickerRef = useRef(null);
@@ -82,6 +93,86 @@ export default function JobModal({ job, resumes, onClose, onSave }) {
     setErrors((current) => ({ ...current, url: undefined }));
   }
 
+  function addRound() {
+    setRounds((current) => [
+      ...current,
+      {
+        id: crypto.randomUUID(),
+        type: "Technical",
+        date: "",
+        time: "",
+        interviewer: "",
+        mode: "Video",
+        outcome: "Scheduled",
+        notes: "",
+      },
+    ]);
+  }
+
+  function updateRound(id, field, value) {
+    setRounds((current) =>
+      current.map((round) => (round.id === id ? { ...round, [field]: value } : round)),
+    );
+    setRoundErrors((current) => ({
+      ...current,
+      [id]: { ...(current[id] ?? {}), [field]: undefined },
+    }));
+  }
+
+  function removeRound(id) {
+    setRounds((current) => current.filter((round) => round.id !== id));
+    setRoundErrors((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  }
+
+  function moveRound(id, direction) {
+    setRounds((current) => {
+      const index = current.findIndex((round) => round.id === id);
+      const nextIndex = index + direction;
+      if (index < 0 || nextIndex < 0 || nextIndex >= current.length) return current;
+      const next = [...current];
+      [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+      return next;
+    });
+  }
+
+  function validateRounds() {
+    const nextErrors = {};
+    for (const round of rounds) {
+      const roundError = {};
+      if (!ROUND_TYPES.includes(round.type)) {
+        roundError.type = "Choose a round type.";
+      }
+      if (!parseDate(round.date)) {
+        roundError.date = "Enter a valid date in dd/mm/yyyy format.";
+      }
+      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(round.time)) {
+        roundError.time = "Enter a valid time in 24-hour format.";
+      }
+      if (!ROUND_MODES.includes(round.mode)) {
+        roundError.mode = "Choose an interview mode.";
+      }
+      if (!ROUND_OUTCOMES.includes(round.outcome)) {
+        roundError.outcome = "Choose an outcome.";
+      }
+      if (Object.keys(roundError).length) nextErrors[round.id] = roundError;
+    }
+    setRoundErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  }
+
+  function roundFieldError(round, field) {
+    const error = roundErrors[round.id]?.[field];
+    return error ? (
+      <span className="field-error" id={`round-${round.id}-${field}-error`}>
+        {error}
+      </span>
+    ) : null;
+  }
+
   function chooseDate(ref) {
     const picker = ref.current;
     if (!picker) return;
@@ -119,7 +210,14 @@ export default function JobModal({ job, resumes, onClose, onSave }) {
 
   function submit(event) {
     event.preventDefault();
-    if (!validate()) return;
+    if (!validate()) {
+      setActiveTab("details");
+      return;
+    }
+    if (!validateRounds()) {
+      setActiveTab("rounds");
+      return;
+    }
 
     onSave({
       ...(job ?? {}),
@@ -138,7 +236,7 @@ export default function JobModal({ job, resumes, onClose, onSave }) {
       followUp: form.followUp ? parseDate(form.followUp) : "",
       tags: [...new Set(form.tags.split(",").map((tag) => tag.trim()).filter(Boolean))],
       history: job?.history ?? [],
-      rounds: job?.rounds ?? [],
+      rounds: rounds.map((round) => ({ ...round, date: parseDate(round.date) })),
       jdText: job?.jdText ?? "",
     });
   }
@@ -176,6 +274,37 @@ export default function JobModal({ job, resumes, onClose, onSave }) {
         </header>
 
         <form className="job-form" onSubmit={submit} noValidate>
+          <div className="job-form-tabs" role="tablist" aria-label="Job sections">
+            <button
+              type="button"
+              id="details-tab"
+              role="tab"
+              aria-selected={activeTab === "details"}
+              aria-controls="details-panel"
+              className={`job-form-tab${activeTab === "details" ? " active" : ""}`}
+              onClick={() => setActiveTab("details")}
+            >
+              Details
+            </button>
+            <button
+              type="button"
+              id="rounds-tab"
+              role="tab"
+              aria-selected={activeTab === "rounds"}
+              aria-controls="rounds-panel"
+              className={`job-form-tab${activeTab === "rounds" ? " active" : ""}`}
+              onClick={() => setActiveTab("rounds")}
+            >
+              Interview rounds
+            </button>
+          </div>
+
+          <div
+            id="details-panel"
+            role="tabpanel"
+            aria-labelledby="details-tab"
+            hidden={activeTab !== "details"}
+          >
           <div className="form-grid">
             <label className="form-field">
               <span>Company <span className="required-mark">*</span></span>
@@ -374,6 +503,193 @@ export default function JobModal({ job, resumes, onClose, onSave }) {
                 placeholder="Add a private note"
               />
             </label>
+          </div>
+          </div>
+
+          <div
+            id="rounds-panel"
+            className="rounds-panel"
+            role="tabpanel"
+            aria-labelledby="rounds-tab"
+            hidden={activeTab !== "rounds"}
+          >
+            <div className="rounds-toolbar">
+              <p>Track each stage, result, and scheduled time. Calendar times use your local timezone.</p>
+              <button type="button" className="button button-secondary" onClick={addRound}>
+                Add round
+              </button>
+            </div>
+
+            {rounds.length === 0 ? (
+              <p className="rounds-empty">No interview rounds yet. Add one when an interview is scheduled.</p>
+            ) : (
+              <div className="round-list">
+                {rounds.map((round, index) => {
+                  const canDownload =
+                    round.outcome === "Scheduled" &&
+                    Boolean(form.company.trim()) &&
+                    Boolean(parseDate(round.date)) &&
+                    /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(round.time);
+                  return (
+                    <section className="round-editor" key={round.id} aria-label={`Round ${index + 1}`}>
+                      <div className="round-editor-heading">
+                        <h3>Round {index + 1}</h3>
+                        <div className="round-order-actions">
+                          <button
+                            type="button"
+                            className="icon-button round-order-button"
+                            onClick={() => moveRound(round.id, -1)}
+                            disabled={index === 0}
+                            aria-label={`Move round ${index + 1} up`}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button round-order-button"
+                            onClick={() => moveRound(round.id, 1)}
+                            disabled={index === rounds.length - 1}
+                            aria-label={`Move round ${index + 1} down`}
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button text-danger"
+                            onClick={() => removeRound(round.id)}
+                            aria-label={`Delete round ${index + 1}`}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="form-grid">
+                        <label className="form-field">
+                          <span>Round type</span>
+                          <select
+                            value={round.type}
+                            onChange={(event) => updateRound(round.id, "type", event.target.value)}
+                            aria-invalid={Boolean(roundErrors[round.id]?.type)}
+                            aria-describedby={
+                              roundErrors[round.id]?.type
+                                ? `round-${round.id}-type-error`
+                                : undefined
+                            }
+                          >
+                            {ROUND_TYPES.map((type) => <option key={type}>{type}</option>)}
+                          </select>
+                          {roundFieldError(round, "type")}
+                        </label>
+
+                        <label className="form-field">
+                          <span>Outcome</span>
+                          <select
+                            value={round.outcome}
+                            onChange={(event) => updateRound(round.id, "outcome", event.target.value)}
+                            aria-invalid={Boolean(roundErrors[round.id]?.outcome)}
+                            aria-describedby={
+                              roundErrors[round.id]?.outcome
+                                ? `round-${round.id}-outcome-error`
+                                : undefined
+                            }
+                          >
+                            {ROUND_OUTCOMES.map((outcome) => <option key={outcome}>{outcome}</option>)}
+                          </select>
+                          {roundFieldError(round, "outcome")}
+                        </label>
+
+                        <label className="form-field">
+                          <span>Date</span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="dd/mm/yyyy"
+                            value={round.date}
+                            onChange={(event) => updateRound(round.id, "date", event.target.value)}
+                            aria-invalid={Boolean(roundErrors[round.id]?.date)}
+                            aria-describedby={
+                              roundErrors[round.id]?.date
+                                ? `round-${round.id}-date-error`
+                                : undefined
+                            }
+                          />
+                          {roundFieldError(round, "date")}
+                        </label>
+
+                        <label className="form-field">
+                          <span>Time</span>
+                          <input
+                            type="time"
+                            value={round.time}
+                            onChange={(event) => updateRound(round.id, "time", event.target.value)}
+                            aria-invalid={Boolean(roundErrors[round.id]?.time)}
+                            aria-describedby={
+                              roundErrors[round.id]?.time
+                                ? `round-${round.id}-time-error`
+                                : undefined
+                            }
+                          />
+                          {roundFieldError(round, "time")}
+                        </label>
+
+                        <label className="form-field">
+                          <span>Mode</span>
+                          <select
+                            value={round.mode}
+                            onChange={(event) => updateRound(round.id, "mode", event.target.value)}
+                            aria-invalid={Boolean(roundErrors[round.id]?.mode)}
+                            aria-describedby={
+                              roundErrors[round.id]?.mode
+                                ? `round-${round.id}-mode-error`
+                                : undefined
+                            }
+                          >
+                            {ROUND_MODES.map((mode) => <option key={mode}>{mode}</option>)}
+                          </select>
+                          {roundFieldError(round, "mode")}
+                        </label>
+
+                        <label className="form-field">
+                          <span>Interviewer (optional)</span>
+                          <input
+                            value={round.interviewer}
+                            onChange={(event) =>
+                              updateRound(round.id, "interviewer", event.target.value)
+                            }
+                          />
+                        </label>
+
+                        <label className="form-field form-field-wide">
+                          <span>Notes (optional)</span>
+                          <textarea
+                            rows="2"
+                            value={round.notes}
+                            onChange={(event) => updateRound(round.id, "notes", event.target.value)}
+                          />
+                        </label>
+                      </div>
+
+                      {round.outcome === "Scheduled" && (
+                        <button
+                          type="button"
+                          className="button button-secondary round-calendar-button"
+                          disabled={!canDownload}
+                          onClick={() =>
+                            onDownloadRound(
+                              { company: form.company.trim() },
+                              { ...round, date: parseDate(round.date) },
+                            )
+                          }
+                        >
+                          Download .ics
+                        </button>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <footer className="dialog-actions">

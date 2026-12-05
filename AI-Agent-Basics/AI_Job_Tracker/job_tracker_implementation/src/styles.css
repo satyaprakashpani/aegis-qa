@@ -748,6 +748,19 @@ html[data-theme="dark"] .follow-up-badge {
   font-size: 9px;
 }
 
+.job-card-round-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 7px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 9px;
+  font-weight: 700;
+}
+
 .job-card-tags {
   margin-top: 8px;
 }
@@ -1108,6 +1121,83 @@ html[data-theme="dark"] .follow-up-badge {
   text-align: center;
 }
 
+.upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.upcoming-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.upcoming-item:last-child {
+  border-bottom: 0;
+}
+
+.upcoming-company,
+.upcoming-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.upcoming-company strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcoming-company span,
+.upcoming-details span {
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcoming-day {
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: var(--surface-hover);
+  color: var(--text-soft);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.upcoming-day-today {
+  background: #e9eaff;
+  color: #4a56bb;
+}
+
+.upcoming-day-tomorrow {
+  background: #e5f3ff;
+  color: #2e6f9e;
+}
+
+html[data-theme="dark"] .upcoming-day-today {
+  background: #333764;
+  color: #c1c5ff;
+}
+
+html[data-theme="dark"] .upcoming-day-tomorrow {
+  background: #263d52;
+  color: #aad8fa;
+}
+
 .resume-panel {
   grid-column: 1 / -1;
 }
@@ -1178,6 +1268,111 @@ html[data-theme="dark"] .follow-up-badge {
 
 .job-form {
   padding: 20px 24px 22px;
+}
+
+.job-form-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--surface-hover);
+}
+
+.job-form-tab {
+  min-height: 34px;
+  flex: 1;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.job-form-tab.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 3px rgb(27 41 70 / 10%);
+}
+
+.rounds-panel[hidden],
+#details-panel[hidden] {
+  display: none;
+}
+
+.rounds-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.rounds-toolbar p,
+.rounds-empty {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.rounds-empty {
+  padding: 28px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  color: var(--text-faint);
+  text-align: center;
+}
+
+.round-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.round-editor {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+}
+
+.round-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.round-editor-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.round-order-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.round-order-button {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+
+.round-order-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.round-calendar-button {
+  margin-top: 12px;
 }
 
 .form-grid {
@@ -1479,6 +1674,10 @@ html[data-theme="dark"] .follow-up-badge {
     grid-template-columns: 1fr;
   }
 
+  .upcoming-item {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
   .resume-panel {
     grid-column: auto;
   }
@@ -1509,6 +1708,15 @@ html[data-theme="dark"] .follow-up-badge {
 
   .job-form {
     padding: 17px;
+  }
+
+  .rounds-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .round-editor {
+    padding: 12px;
   }
 
   .confirm-dialog {

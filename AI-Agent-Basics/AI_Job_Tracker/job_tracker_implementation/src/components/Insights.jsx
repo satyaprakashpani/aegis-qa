@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { STATUSES } from "../constants";
-import { parseDate, todayISO } from "../utils/dates";
+import { formatDate, parseDate, todayISO } from "../utils/dates";
+import { getUpcomingInterviews, tomorrowISO } from "../utils/rounds";
 
 const RESPONSE_STATUSES = new Set(["Follow-up", "Interview", "Offer", "Rejected"]);
 const INTERVIEW_STATUSES = new Set(["Interview", "Offer"]);
@@ -27,6 +28,13 @@ function weekStartISO() {
 }
 
 export default function Insights({ jobs }) {
+  const today = todayISO();
+  const tomorrow = tomorrowISO(today);
+  const upcomingInterviews = useMemo(
+    () => getUpcomingInterviews(jobs, today),
+    [jobs, today],
+  );
+
   const stats = useMemo(() => {
     const submitted = jobs.filter((job) => job.status !== "Wishlist");
     const responded = jobs.filter((job) => RESPONSE_STATUSES.has(job.status));
@@ -167,6 +175,52 @@ export default function Insights({ jobs }) {
             </div>
           ) : (
             <p className="panel-empty">Interview-stage applications will show here.</p>
+          )}
+        </section>
+
+        <section className="insight-panel upcoming-panel" aria-label="Upcoming interviews">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">ON THE CALENDAR</p>
+              <h2>Upcoming interviews</h2>
+            </div>
+            <span className="panel-total">{upcomingInterviews.length} scheduled</span>
+          </div>
+          {upcomingInterviews.length ? (
+            <ol className="upcoming-list">
+              {upcomingInterviews.map((interview) => {
+                const dayLabel =
+                  interview.date === today
+                    ? "Today"
+                    : interview.date === tomorrow
+                      ? "Tomorrow"
+                      : formatDate(interview.date);
+                const dayClass =
+                  interview.date === today
+                    ? "upcoming-day-today"
+                    : interview.date === tomorrow
+                      ? "upcoming-day-tomorrow"
+                      : "";
+                return (
+                  <li
+                    className="upcoming-item"
+                    key={`${interview.jobId}-${interview.roundId}`}
+                  >
+                    <div className="upcoming-company">
+                      <strong>{interview.company}</strong>
+                      <span>{interview.role}</span>
+                    </div>
+                    <div className="upcoming-details">
+                      <span>{interview.type}</span>
+                      <span>{interview.time}</span>
+                    </div>
+                    <span className={`upcoming-day ${dayClass}`}>{dayLabel}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p className="panel-empty">Scheduled interview rounds will appear here.</p>
           )}
         </section>
 

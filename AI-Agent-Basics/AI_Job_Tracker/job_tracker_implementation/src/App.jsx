@@ -6,8 +6,9 @@ import {
   saveJobs,
 } from "./db";
 import { PRIORITIES, STATUSES } from "./constants";
-import { formatDate, parseDate, todayISO } from "./utils/dates";
+import { addDaysISO, formatDate, parseDate, todayISO } from "./utils/dates";
 import { jobsToCSV, parseBackup } from "./utils/importExport";
+import { createInterviewCalendarEvent } from "./utils/calendar";
 import Board from "./components/Board";
 import ConfirmDialog from "./components/ConfirmDialog";
 import Insights from "./components/Insights";
@@ -16,6 +17,7 @@ import TableView from "./components/TableView";
 import Toast from "./components/Toast";
 
 const WEEKLY_GOAL = 10;
+const PRE_INTERVIEW_STATUSES = new Set(["Wishlist", "Applied", "Follow-up"]);
 
 function isEditableTarget(target) {
   return (
@@ -26,102 +28,156 @@ function isEditableTarget(target) {
 }
 
 function createDemoJobs() {
+  const today = todayISO();
   const examples = [
     {
-      company: "Northstar Analytics",
-      role: "Product Designer",
+      company: "Infosys",
+      role: "QA Lead",
+      url: "https://www.infosys.com/careers/",
       source: "LinkedIn",
-      resume: "Product design",
-      status: "Applied",
-      priority: "high",
-      tags: ["product", "design"],
-      daysAgo: 12,
-    },
-    {
-      company: "Brightside Health",
-      role: "UX Researcher",
-      source: "Naukri",
-      resume: "Research",
+      resume: "QA leadership",
       status: "Interview",
-      priority: "medium",
-      tags: ["healthcare", "research"],
-      daysAgo: 8,
+      priority: "high",
+      tags: ["quality", "leadership"],
+      daysAgo: 12,
+      salary: "₹25-30 LPA",
+      location: "Bengaluru, Hybrid",
+      rounds: [
+        { type: "Recruiter Screen", daysFromToday: -4, time: "10:00", outcome: "Passed" },
+        { type: "Technical", daysFromToday: 1, time: "15:00", outcome: "Scheduled" },
+      ],
     },
     {
-      company: "Paperplane",
-      role: "Senior Product Designer",
-      source: "Wellfound",
-      resume: "Product design",
+      company: "Atlassian",
+      role: "SDET",
+      url: "https://www.atlassian.com/company/careers",
+      source: "Referral",
+      resume: "SDET",
+      status: "Interview",
+      priority: "high",
+      tags: ["automation", "cloud"],
+      daysAgo: 9,
+      salary: "$150-180K",
+      location: "Remote, Global",
+      rounds: [
+        { type: "Technical", daysFromToday: -3, time: "11:00", outcome: "Passed" },
+        { type: "System Design", daysFromToday: 2, time: "13:30", outcome: "Scheduled" },
+        { type: "Coding", daysFromToday: 3, time: "16:00", outcome: "Scheduled" },
+      ],
+    },
+    {
+      company: "Tech Mahindra",
+      role: "QA Automation Engineer",
+      url: "https://www.techmahindra.com/careers/",
+      source: "Naukri",
+      resume: "QA automation",
       status: "Follow-up",
       priority: "high",
-      tags: ["startup", "saas"],
-      daysAgo: 6,
+      tags: ["automation", "api-testing"],
+      daysAgo: 7,
+      salary: "₹25-30 LPA",
+      location: "Pune, Hybrid",
+      followUpOffset: -1,
     },
     {
-      company: "Atlas Commerce",
-      role: "Visual Designer",
-      source: "Indeed",
-      resume: "Visual design",
-      status: "Wishlist",
-      priority: "low",
-      tags: ["ecommerce"],
-      daysAgo: 0,
-    },
-    {
-      company: "Cedar Labs",
-      role: "Design Systems Lead",
-      source: "Referral",
-      resume: "Product design",
-      status: "Offer",
-      priority: "high",
-      tags: ["design systems", "leadership"],
-      daysAgo: 20,
-    },
-    {
-      company: "Orbit Learning",
-      role: "Product Designer",
+      company: "Stripe",
+      role: "Backend Engineer",
+      url: "https://stripe.com/jobs/search",
       source: "Company site",
-      resume: "Product design",
-      status: "Rejected",
-      priority: "medium",
-      tags: ["education"],
-      daysAgo: 16,
-    },
-    {
-      company: "Mosaic Finance",
-      role: "UX Designer",
-      source: "Instahyre",
-      resume: "Fintech",
+      resume: "Backend engineering",
       status: "Applied",
       priority: "medium",
-      tags: ["fintech", "ux"],
+      tags: ["backend", "payments"],
+      daysAgo: 5,
+      salary: "$150-180K",
+      location: "Remote, Global",
+      followUpOffset: 0,
+    },
+    {
+      company: "Zoho",
+      role: "Full Stack Developer",
+      url: "https://www.zoho.com/careers/",
+      source: "Wellfound",
+      resume: "Full stack",
+      status: "Wishlist",
+      priority: "low",
+      tags: ["full-stack", "web"],
+      daysAgo: 0,
+      salary: "₹25-30 LPA",
+      location: "Chennai, Onsite",
+      followUpOffset: 3,
+    },
+    {
+      company: "Thoughtworks",
+      role: "Software Engineer",
+      url: "https://www.thoughtworks.com/careers",
+      source: "Referral",
+      resume: "Software engineering",
+      status: "Offer",
+      priority: "high",
+      tags: ["software", "distributed-systems"],
+      daysAgo: 15,
+      salary: "₹25-30 LPA",
+      location: "Hyderabad, Hybrid",
+    },
+    {
+      company: "Adobe",
+      role: "Software Development Engineer in Test",
+      url: "https://careers.adobe.com/us/en",
+      source: "Indeed",
+      resume: "SDET",
+      status: "Rejected",
+      priority: "medium",
+      tags: ["automation", "quality"],
+      daysAgo: 20,
+      salary: "$150-180K",
+      location: "Remote, Global",
+    },
+    {
+      company: "Razorpay",
+      role: "SDET",
+      url: "https://razorpay.com/jobs/",
+      source: "Instahyre",
+      resume: "SDET",
+      status: "Applied",
+      priority: "medium",
+      tags: ["fintech", "api-testing"],
       daysAgo: 2,
+      salary: "₹25-30 LPA",
+      location: "Bengaluru, Hybrid",
     },
   ];
 
   return examples.map((example) => {
-    const appliedDate = new Date(`${todayISO()}T00:00:00Z`);
-    appliedDate.setUTCDate(appliedDate.getUTCDate() - example.daysAgo);
-    const applied = appliedDate.toISOString().slice(0, 10);
-    const followUpDate = new Date(`${applied}T00:00:00Z`);
-    followUpDate.setUTCDate(followUpDate.getUTCDate() + 7);
+    const applied = addDaysISO(today, -example.daysAgo);
     return {
       id: `demo-${crypto.randomUUID()}`,
       company: example.company,
       role: example.role,
-      url: "",
+      url: example.url,
       source: example.source,
       resume: example.resume,
       applied,
-      salary: "",
-      location: "Remote",
+      salary: example.salary,
+      location: example.location,
       notes: "[DEMO] Example application data. Replace or delete this entry.",
       status: example.status,
       priority: example.priority,
-      followUp: followUpDate.toISOString().slice(0, 10),
+      followUp: Number.isInteger(example.followUpOffset)
+        ? addDaysISO(today, example.followUpOffset)
+        : "",
       tags: example.tags,
       history: [{ status: example.status, at: new Date().toISOString() }],
-      rounds: [],
+      rounds: (example.rounds ?? []).map((round) => ({
+        id: `demo-round-${crypto.randomUUID()}`,
+        type: round.type,
+        date: addDaysISO(today, round.daysFromToday),
+        time: round.time,
+        interviewer: "Interview panel",
+        mode: "Video",
+        outcome: round.outcome,
+        notes: "[DEMO] Sample interview round.",
+      })),
       jdText: "",
     };
   });
@@ -279,12 +335,23 @@ export default function App() {
   async function saveApplication(job) {
     try {
       const previous = jobs.find((item) => item.id === job.id);
-      const history = previous?.history ?? [];
-      const nextHistory =
-        !previous || previous.status !== job.status
-          ? [...history, { status: job.status, at: new Date().toISOString() }]
-          : history;
-      const saved = { ...job, history: nextHistory };
+      const history = previous?.history ?? job.history ?? [];
+      const addedFirstRound = (previous?.rounds?.length ?? 0) === 0 && job.rounds.length > 0;
+      const shouldMoveToInterview =
+        addedFirstRound &&
+        PRE_INTERVIEW_STATUSES.has(previous?.status ?? job.status);
+      const status = shouldMoveToInterview ? "Interview" : job.status;
+      const timestamp = new Date().toISOString();
+      const nextHistory = previous
+        ? previous.status !== status
+          ? [...history, { status, at: timestamp }]
+          : history
+        : [
+            ...history,
+            { status: job.status, at: timestamp },
+            ...(status !== job.status ? [{ status, at: timestamp }] : []),
+          ];
+      const saved = { ...job, status, history: nextHistory };
       await saveJob(saved);
       setJobs((current) =>
         previous
@@ -292,7 +359,13 @@ export default function App() {
           : [...current, saved],
       );
       setModal({ open: false, job: null });
-      notify(previous ? "Job application updated." : "Job application added.");
+      notify(
+        shouldMoveToInterview
+          ? "First interview round added; job moved to Interview."
+          : previous
+            ? "Job application updated."
+            : "Job application added.",
+      );
     } catch (error) {
       console.error("Could not save the job application.", error);
       notify("Could not save this job. Your saved data was not changed.", { type: "error" });
@@ -376,10 +449,26 @@ export default function App() {
     try {
       await saveJobs(demos);
       setJobs((current) => [...current, ...demos]);
-      notify("Added 7 demo applications. Each is labelled [DEMO] in its notes.");
+      notify("Added 8 demo applications. Each is labelled [DEMO] in its notes.");
     } catch (error) {
       console.error("Could not add demo applications.", error);
       notify("Could not add demo data.", { type: "error" });
+    }
+  }
+
+  function exportRoundCalendar(job, round) {
+    try {
+      const contents = createInterviewCalendarEvent(job, round);
+      const company = job.company.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      triggerDownload(
+        `${company}-${round.date}-${round.time.replace(":", "")}.ics`,
+        contents,
+        "text/calendar;charset=utf-8",
+      );
+      notify(`${round.type} calendar event exported.`);
+    } catch (error) {
+      console.error("Could not export the interview calendar event.", error);
+      notify("Could not export the interview calendar event.", { type: "error" });
     }
   }
 
@@ -677,6 +766,7 @@ export default function App() {
           resumes={resumes}
           onClose={() => setModal({ open: false, job: null })}
           onSave={saveApplication}
+          onDownloadRound={exportRoundCalendar}
         />
       )}
 

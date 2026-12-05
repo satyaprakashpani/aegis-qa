@@ -11,6 +11,7 @@ this browser in IndexedDB; they are not sent to a JobPilot server.
 - Search, filters, date and priority sorting
 - JSON backup/restore with merge-by-ID confirmation and undo, plus CSV export
 - Light/dark theme, demo data, keyboard shortcuts, and undo after deletion
+- Interview round tracking with outcomes, ordering, calendar export, and upcoming insights
 
 ## Run locally
 
@@ -46,3 +47,13 @@ Import this repository and set:
 
 JobPilot stores data in the visitor's browser. Export a JSON backup before
 clearing browser storage or switching browsers.
+
+## Interview rounds
+
+Edit a job and open **Interview rounds** to add, update, remove, or reorder
+rounds. Round type, date, time, mode, and outcome are validated; interviewer
+and notes are optional. Adding the first round to a Wishlist, Applied, or
+Follow-up job moves it to Interview and records the status change. Scheduled
+rounds appear in Insights and can be downloaded as one-hour `.ics` events using
+local floating times (no timezone is embedded). JSON backups preserve rounds;
+CSV exports include the round count and next scheduled date.

@@ -43,6 +43,14 @@ export function todayISO() {
   return `${year}-${month}-${day}`;
 }
 
+export function addDaysISO(value, days) {
+  const iso = parseDate(value);
+  if (!iso || !Number.isInteger(days)) return null;
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 export function daysSince(value, today = todayISO()) {
   const applied = parseDate(value);
   const current = parseDate(today);
