@@ -8,6 +8,8 @@ import {
 } from "../constants";
 import { formatDate, parseDate, todayISO } from "../utils/dates";
 import { detectSource, SOURCE_OPTIONS } from "../utils/source";
+import { extractJobDetails } from "../utils/jdDetails";
+import { computeMatch } from "../utils/match";
 
 function makeForm(job) {
   return {
@@ -27,14 +29,29 @@ function makeForm(job) {
   };
 }
 
-export default function JobModal({ job, resumes, onClose, onSave, onDownloadRound }) {
+export default function JobModal({
+  job,
+  resumes,
+  savedResumes,
+  onClose,
+  onSave,
+  onSaveResume,
+  onDownloadRound,
+}) {
   const [form, setForm] = useState(() => makeForm(job));
+  const [jdText, setJdText] = useState(() => job?.jdText ?? "");
+  const [resumeText, setResumeText] = useState(
+    () => savedResumes.find((resume) => resume.name === job?.resume)?.text ?? "",
+  );
   const [errors, setErrors] = useState({});
+  const [pasteError, setPasteError] = useState("");
+  const [resumeSaveError, setResumeSaveError] = useState("");
   const [activeTab, setActiveTab] = useState("details");
   const [rounds, setRounds] = useState(() =>
     (job?.rounds ?? []).map((round) => ({ ...round, date: formatDate(round.date) })),
   );
   const [roundErrors, setRoundErrors] = useState({});
+  const match = computeMatch(jdText, resumeText);
   const dialogRef = useRef(null);
   const appliedPickerRef = useRef(null);
   const followUpPickerRef = useRef(null);
@@ -70,6 +87,45 @@ export default function JobModal({ job, resumes, onClose, onSave, onDownloadRoun
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
+  }
+
+  function updateResumeName(value) {
+    update("resume", value);
+    setResumeText(savedResumes.find((resume) => resume.name === value)?.text ?? "");
+  }
+
+  async function pasteJobDescription() {
+    try {
+      if (!navigator.clipboard?.readText) {
+        throw new Error("Clipboard access is unavailable in this browser.");
+      }
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        throw new Error("The clipboard does not contain any text.");
+      }
+      setJdText(text);
+      const details = extractJobDetails(text);
+      setForm((current) => ({
+        ...current,
+        salary: details.salary || current.salary,
+        location: details.location || current.location,
+      }));
+      setPasteError("");
+      setActiveTab("match");
+    } catch (error) {
+      console.error("Could not paste the job description.", error);
+      setPasteError(error.message || "Could not read the clipboard.");
+    }
+  }
+
+  async function saveResume() {
+    const name = form.resume.trim();
+    if (!name) {
+      setResumeSaveError("Enter a resume name in Details before saving its text.");
+      return;
+    }
+    const saved = await onSaveResume({ name, text: resumeText });
+    setResumeSaveError(saved ? "" : "Resume text could not be saved.");
   }
 
   function updateDate(field, value) {
@@ -237,7 +293,7 @@ export default function JobModal({ job, resumes, onClose, onSave, onDownloadRoun
       tags: [...new Set(form.tags.split(",").map((tag) => tag.trim()).filter(Boolean))],
       history: job?.history ?? [],
       rounds: rounds.map((round) => ({ ...round, date: parseDate(round.date) })),
-      jdText: job?.jdText ?? "",
+      jdText,
     });
   }
 
@@ -297,6 +353,17 @@ export default function JobModal({ job, resumes, onClose, onSave, onDownloadRoun
             >
               Interview rounds
             </button>
+            <button
+              type="button"
+              id="match-tab"
+              role="tab"
+              aria-selected={activeTab === "match"}
+              aria-controls="match-panel"
+              className={`job-form-tab${activeTab === "match" ? " active" : ""}`}
+              onClick={() => setActiveTab("match")}
+            >
+              Match
+            </button>
           </div>
 
           <div
@@ -305,6 +372,19 @@ export default function JobModal({ job, resumes, onClose, onSave, onDownloadRoun
             aria-labelledby="details-tab"
             hidden={activeTab !== "details"}
           >
+          {!job && (
+            <div className="paste-jd-action">
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={pasteJobDescription}
+              >
+                Paste JD
+              </button>
+              <span>Paste a job description from your clipboard to fill its text and detect salary or location.</span>
+              {pasteError && <span className="field-error" role="alert">{pasteError}</span>}
+            </div>
+          )}
           <div className="form-grid">
             <label className="form-field">
               <span>Company <span className="required-mark">*</span></span>
@@ -371,7 +451,7 @@ export default function JobModal({ job, resumes, onClose, onSave, onDownloadRoun
               <input
                 list="resume-options"
                 value={form.resume}
-                onChange={(event) => update("resume", event.target.value)}
+                onChange={(event) => updateResumeName(event.target.value)}
                 placeholder="Choose or enter a resume name"
               />
               <datalist id="resume-options">
@@ -504,6 +584,118 @@ export default function JobModal({ job, resumes, onClose, onSave, onDownloadRoun
               />
             </label>
           </div>
+          </div>
+
+          <div
+            id="match-panel"
+            className="match-panel"
+            role="tabpanel"
+            aria-labelledby="match-tab"
+            hidden={activeTab !== "match"}
+          >
+            <div className="form-grid">
+              <label className="form-field form-field-wide">
+                <span>Job description</span>
+                <textarea
+                  rows="6"
+                  value={jdText}
+                  onChange={(event) => setJdText(event.target.value)}
+                  placeholder="Paste or type the job description"
+                />
+              </label>
+
+              <label className="form-field form-field-wide">
+                <span>Resume name</span>
+                <input
+                  list="saved-resume-options"
+                  value={form.resume}
+                  onChange={(event) => updateResumeName(event.target.value)}
+                  placeholder="Choose or enter a resume name"
+                />
+                <datalist id="saved-resume-options">
+                  {resumes.map((resume) => <option key={resume} value={resume} />)}
+                </datalist>
+              </label>
+
+              <label className="form-field form-field-wide">
+                <span>Resume text</span>
+                <textarea
+                  rows="6"
+                  value={resumeText}
+                  onChange={(event) => setResumeText(event.target.value)}
+                  placeholder="Paste or type resume text"
+                />
+              </label>
+            </div>
+
+            <div className="resume-save-actions">
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={saveResume}
+              >
+                Save resume text
+              </button>
+              {resumeSaveError && (
+                <span className="field-error" role="alert">{resumeSaveError}</span>
+              )}
+            </div>
+
+            <section className="match-results" aria-label="JD to resume match">
+              <div className="match-overview">
+                <div
+                  className={`match-score-ring ${match.score < 40 ? "match-score-low" : match.score <= 70 ? "match-score-medium" : "match-score-high"}`}
+                  role="img"
+                  aria-label={`Match score ${match.score}%`}
+                  style={{ "--match-angle": `${match.score * 3.6}deg` }}
+                >
+                  <strong>{match.score}%</strong>
+                </div>
+                <div>
+                  <h3>JD-to-Resume Match</h3>
+                  <p>{match.matched.length} of {match.matched.length + match.missing.length} JD skills matched</p>
+                </div>
+              </div>
+
+              {match.matched.length > 0 && (
+                <div className="match-chip-group">
+                  <h4>Matched</h4>
+                  <div className="match-chips">
+                    {match.matched.map((keyword) => (
+                      <span className="match-chip match-chip-matched" key={keyword}>
+                        {keyword}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {match.missing.length > 0 && (
+                <>
+                  <div className="match-chip-group">
+                    <h4>Missing</h4>
+                    <div className="match-chips">
+                      {match.missing.map((keyword) => (
+                        <span className="match-chip match-chip-missing" key={keyword}>
+                          {keyword}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="match-chip-group">
+                    <h4>Top 5 things to add to your resume</h4>
+                    <ol className="match-suggestions">
+                      {match.missing.slice(0, 5).map((keyword) => (
+                        <li key={keyword}>{keyword}</li>
+                      ))}
+                    </ol>
+                  </div>
+                </>
+              )}
+              {match.matched.length + match.missing.length === 0 && (
+                <p className="panel-empty">Add a job description containing recognized skills to see a match.</p>
+              )}
+            </section>
           </div>
 
           <div
