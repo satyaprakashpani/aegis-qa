@@ -15,15 +15,22 @@ function compareJobs(left, right, key) {
   });
 }
 
-export default function TableView({ jobs, onEdit, onDelete }) {
+export default function TableView({ jobs, matchScores, sortMode, onEdit, onDelete }) {
   const [sort, setSort] = useState({ key: "applied", direction: "desc" });
   const sortedJobs = useMemo(
     () =>
       [...jobs].sort(
-        (left, right) =>
-          compareJobs(left, right, sort.key) * (sort.direction === "asc" ? 1 : -1),
+        (left, right) => {
+          if (sortMode === "best-match") {
+            return (matchScores.get(right.id) ?? -1) - (matchScores.get(left.id) ?? -1);
+          }
+          return (
+            compareJobs(left, right, sort.key) *
+            (sort.direction === "asc" ? 1 : -1)
+          );
+        },
       ),
-    [jobs, sort],
+    [jobs, sort, sortMode, matchScores],
   );
 
   function changeSort(key) {
@@ -76,7 +83,7 @@ export default function TableView({ jobs, onEdit, onDelete }) {
             <tr key={job.id}>
               <td className="table-company">{job.company}</td>
               <td>{job.role}</td>
-              <td><span className="table-status">{job.status}</span></td>
+              <td><span className="table-status" data-status={job.status}>{job.status}</span></td>
               <td><span className={`priority-badge priority-${job.priority}`}>{job.priority}</span></td>
               <td>{formatDate(job.applied) || "—"}</td>
               <td>{job.source || "—"}</td>
