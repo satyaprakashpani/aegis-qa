@@ -2,7 +2,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { daysSince, formatDate, isFollowUpDue } from "../utils/dates";
 import { getNextScheduledRound } from "../utils/rounds";
 
-export default function JobCard({ job, onEdit, onDelete }) {
+export default function JobCard({ job, matchScore, onEdit, onDelete }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
     useDraggable({
       id: job.id,
@@ -52,6 +52,14 @@ export default function JobCard({ job, onEdit, onDelete }) {
         {job.priority && (
           <span className={`priority-badge priority-${job.priority}`}>
             {job.priority}
+          </span>
+        )}
+        {matchScore !== null && matchScore !== undefined && (
+          <span
+            className={`match-score-badge ${matchScore < 40 ? "match-score-low" : matchScore <= 70 ? "match-score-medium" : "match-score-high"}`}
+            aria-label={`Resume match ${matchScore}%`}
+          >
+            {matchScore}% match
           </span>
         )}
       </div>
