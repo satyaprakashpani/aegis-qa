@@ -1,7 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import JobCard from "./JobCard";
 
-export default function Column({ status, jobs, color, onEdit, onDelete }) {
+export default function Column({ status, jobs, color, matchScores, onEdit, onDelete }) {
   const { isOver, setNodeRef } = useDroppable({
     id: status,
     data: { status },
@@ -28,6 +28,7 @@ export default function Column({ status, jobs, color, onEdit, onDelete }) {
             <JobCard
               key={job.id}
               job={job}
+              matchScore={matchScores?.get(job.id)}
               onEdit={onEdit}
               onDelete={onDelete}
             />
