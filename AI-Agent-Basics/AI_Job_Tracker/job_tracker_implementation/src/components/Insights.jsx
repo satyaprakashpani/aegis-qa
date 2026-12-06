@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { STATUSES } from "../constants";
 import { formatDate, parseDate, todayISO } from "../utils/dates";
 import { getUpcomingInterviews, tomorrowISO } from "../utils/rounds";
+import { calculateResponseRate } from "../utils/responseRate";
 
-const RESPONSE_STATUSES = new Set(["Follow-up", "Interview", "Offer", "Rejected"]);
 const INTERVIEW_STATUSES = new Set(["Interview", "Offer"]);
 
 function reachedInterview(job) {
@@ -37,7 +37,6 @@ export default function Insights({ jobs }) {
 
   const stats = useMemo(() => {
     const submitted = jobs.filter((job) => job.status !== "Wishlist");
-    const responded = jobs.filter((job) => RESPONSE_STATUSES.has(job.status));
     const interviews = jobs.filter((job) => INTERVIEW_STATUSES.has(job.status));
     const offers = jobs.filter((job) => job.status === "Offer");
     const statusCounts = Object.fromEntries(
@@ -68,7 +67,7 @@ export default function Insights({ jobs }) {
 
     return {
       submitted: submitted.length,
-      responseRate: percentage(responded.length, submitted.length),
+      responseRate: calculateResponseRate(jobs),
       interviewRate: percentage(interviews.length, submitted.length),
       offerRate: percentage(offers.length, submitted.length),
       statusCounts,
