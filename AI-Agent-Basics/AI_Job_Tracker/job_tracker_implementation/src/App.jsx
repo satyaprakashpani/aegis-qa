@@ -2,13 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   deleteJob as deleteStoredJob,
   getJobs,
+  getResumes,
   saveJob,
   saveJobs,
+  saveJobsAndResumes,
+  saveResume,
 } from "./db";
 import { PRIORITIES, STATUSES } from "./constants";
 import { addDaysISO, formatDate, parseDate, todayISO } from "./utils/dates";
 import { jobsToCSV, parseBackup } from "./utils/importExport";
 import { createInterviewCalendarEvent } from "./utils/calendar";
+import { computeMatch } from "./utils/match";
 import Board from "./components/Board";
 import ConfirmDialog from "./components/ConfirmDialog";
 import Insights from "./components/Insights";
@@ -18,6 +22,20 @@ import Toast from "./components/Toast";
 
 const WEEKLY_GOAL = 10;
 const PRE_INTERVIEW_STATUSES = new Set(["Wishlist", "Applied", "Follow-up"]);
+
+const DEMO_RESUME_TEXTS = {
+  "Demo QA leadership":
+    "[DEMO] QA Lead with Selenium, Playwright, SQL, Agile, leadership, API testing, CI/CD.",
+  "Demo SDET":
+    "[DEMO] SDET with Java, Selenium, Python, SQL, API testing, and test automation.",
+  "Demo QA automation": "[DEMO] QA automation with Selenium, API testing, and Java.",
+  "Demo Backend engineering":
+    "[DEMO] Backend engineer with Node.js, TypeScript, PostgreSQL, and Docker.",
+  "Demo Full stack":
+    "[DEMO] Full stack developer with React, JavaScript, and Node.js.",
+  "Demo Software engineering":
+    "[DEMO] Software engineer with Java, AWS, Docker, SQL, Agile, and system design.",
+};
 
 function isEditableTarget(target) {
   return (
@@ -35,13 +53,15 @@ function createDemoJobs() {
       role: "QA Lead",
       url: "https://www.infosys.com/careers/",
       source: "LinkedIn",
-      resume: "QA leadership",
+      resume: "Demo QA leadership",
       status: "Interview",
       priority: "high",
       tags: ["quality", "leadership"],
       daysAgo: 12,
       salary: "₹25-30 LPA",
       location: "Bengaluru, Hybrid",
+      jdText:
+        "[DEMO] QA Lead with Selenium, Playwright, SQL, Agile, leadership, and API testing.",
       rounds: [
         { type: "Recruiter Screen", daysFromToday: -4, time: "10:00", outcome: "Passed" },
         { type: "Technical", daysFromToday: 1, time: "15:00", outcome: "Scheduled" },
@@ -52,13 +72,15 @@ function createDemoJobs() {
       role: "SDET",
       url: "https://www.atlassian.com/company/careers",
       source: "Referral",
-      resume: "SDET",
+      resume: "Demo SDET",
       status: "Interview",
       priority: "high",
       tags: ["automation", "cloud"],
       daysAgo: 9,
       salary: "$150-180K",
       location: "Remote, Global",
+      jdText:
+        "[DEMO] SDET role requiring Java, Selenium, AWS, Kubernetes, Python, CI/CD, SQL, and Playwright.",
       rounds: [
         { type: "Technical", daysFromToday: -3, time: "11:00", outcome: "Passed" },
         { type: "System Design", daysFromToday: 2, time: "13:30", outcome: "Scheduled" },
@@ -70,13 +92,15 @@ function createDemoJobs() {
       role: "QA Automation Engineer",
       url: "https://www.techmahindra.com/careers/",
       source: "Naukri",
-      resume: "QA automation",
+      resume: "Demo QA automation",
       status: "Follow-up",
       priority: "high",
       tags: ["automation", "api-testing"],
       daysAgo: 7,
       salary: "₹25-30 LPA",
       location: "Pune, Hybrid",
+      jdText:
+        "[DEMO] QA automation engineer experienced in Selenium, Playwright, Cypress, API testing, SQL, Java, Python, AWS, Docker, and Kubernetes.",
       followUpOffset: -1,
     },
     {
@@ -84,13 +108,15 @@ function createDemoJobs() {
       role: "Backend Engineer",
       url: "https://stripe.com/jobs/search",
       source: "Company site",
-      resume: "Backend engineering",
+      resume: "Demo Backend engineering",
       status: "Applied",
       priority: "medium",
       tags: ["backend", "payments"],
       daysAgo: 5,
       salary: "$150-180K",
       location: "Remote, Global",
+      jdText:
+        "[DEMO] Backend Engineer with Node.js, TypeScript, PostgreSQL, AWS, and Docker.",
       followUpOffset: 0,
     },
     {
@@ -98,13 +124,15 @@ function createDemoJobs() {
       role: "Full Stack Developer",
       url: "https://www.zoho.com/careers/",
       source: "Wellfound",
-      resume: "Full stack",
+      resume: "Demo Full stack",
       status: "Wishlist",
       priority: "low",
       tags: ["full-stack", "web"],
       daysAgo: 0,
       salary: "₹25-30 LPA",
       location: "Chennai, Onsite",
+      jdText:
+        "[DEMO] Full stack developer with React, JavaScript, Node.js, PostgreSQL, and AWS.",
       followUpOffset: 3,
     },
     {
@@ -112,20 +140,22 @@ function createDemoJobs() {
       role: "Software Engineer",
       url: "https://www.thoughtworks.com/careers",
       source: "Referral",
-      resume: "Software engineering",
+      resume: "Demo Software engineering",
       status: "Offer",
       priority: "high",
       tags: ["software", "distributed-systems"],
       daysAgo: 15,
       salary: "₹25-30 LPA",
       location: "Hyderabad, Hybrid",
+      jdText:
+        "[DEMO] Software Engineer with Java, AWS, Docker, SQL, Agile, and system design.",
     },
     {
       company: "Adobe",
       role: "Software Development Engineer in Test",
       url: "https://careers.adobe.com/us/en",
       source: "Indeed",
-      resume: "SDET",
+      resume: "Demo SDET",
       status: "Rejected",
       priority: "medium",
       tags: ["automation", "quality"],
@@ -138,7 +168,7 @@ function createDemoJobs() {
       role: "SDET",
       url: "https://razorpay.com/jobs/",
       source: "Instahyre",
-      resume: "SDET",
+      resume: "Demo SDET",
       status: "Applied",
       priority: "medium",
       tags: ["fintech", "api-testing"],
@@ -178,7 +208,7 @@ function createDemoJobs() {
         outcome: round.outcome,
         notes: "[DEMO] Sample interview round.",
       })),
-      jdText: "",
+      jdText: example.jdText ?? "",
     };
   });
 }
@@ -197,6 +227,7 @@ function triggerDownload(filename, contents, type) {
 
 export default function App() {
   const [jobs, setJobs] = useState([]);
+  const [savedResumes, setSavedResumes] = useState([]);
   const [view, setView] = useState("Board");
   const [modal, setModal] = useState({ open: false, job: null });
   const [deleteCandidate, setDeleteCandidate] = useState(null);
@@ -238,9 +269,12 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    getJobs()
-      .then((storedJobs) => {
-        if (active) setJobs(storedJobs);
+    Promise.all([getJobs(), getResumes()])
+      .then(([storedJobs, storedResumes]) => {
+        if (active) {
+          setJobs(storedJobs);
+          setSavedResumes(storedResumes);
+        }
       })
       .catch((error) => {
         console.error("Could not load JobPilot data.", error);
@@ -294,8 +328,30 @@ export default function App() {
   }, [modal.open, deleteCandidate, pendingImport]);
 
   const resumes = useMemo(
-    () => [...new Set(jobs.map((job) => job.resume).filter(Boolean))].sort(),
-    [jobs],
+    () =>
+      [
+        ...new Set([
+          ...jobs.map((job) => job.resume).filter(Boolean),
+          ...savedResumes.map((resume) => resume.name),
+        ]),
+      ].sort(),
+    [jobs, savedResumes],
+  );
+  const resumeTextByName = useMemo(
+    () => new Map(savedResumes.map((resume) => [resume.name, resume.text])),
+    [savedResumes],
+  );
+  const matchScores = useMemo(
+    () =>
+      new Map(
+        jobs.map((job) => [
+          job.id,
+          job.jdText
+            ? computeMatch(job.jdText, resumeTextByName.get(job.resume) ?? "").score
+            : null,
+        ]),
+      ),
+    [jobs, resumeTextByName],
   );
   const sources = useMemo(
     () => [...new Set(jobs.map((job) => job.source).filter(Boolean))].sort(),
@@ -324,13 +380,16 @@ export default function App() {
       if (sortMode === "priority") {
         return priorityRank[left.priority] - priorityRank[right.priority];
       }
+      if (sortMode === "best-match") {
+        return (matchScores.get(right.id) ?? -1) - (matchScores.get(left.id) ?? -1);
+      }
       const leftDate = parseDate(left.applied) ?? "";
       const rightDate = parseDate(right.applied) ?? "";
       return sortMode === "date-oldest"
         ? leftDate.localeCompare(rightDate)
         : rightDate.localeCompare(leftDate);
     });
-  }, [jobs, search, priorityFilter, sourceFilter, resumeFilter, sortMode]);
+  }, [jobs, search, priorityFilter, sourceFilter, resumeFilter, sortMode, matchScores]);
 
   async function saveApplication(job) {
     try {
@@ -369,6 +428,22 @@ export default function App() {
     } catch (error) {
       console.error("Could not save the job application.", error);
       notify("Could not save this job. Your saved data was not changed.", { type: "error" });
+    }
+  }
+
+  async function saveResumeText(resume) {
+    try {
+      await saveResume(resume);
+      setSavedResumes((current) => [
+        ...current.filter((item) => item.name !== resume.name),
+        resume,
+      ]);
+      notify(`Saved resume text for ${resume.name}.`);
+      return true;
+    } catch (error) {
+      console.error("Could not save resume text.", error);
+      notify("Could not save resume text.", { type: "error" });
+      return false;
     }
   }
 
@@ -446,9 +521,22 @@ export default function App() {
 
   async function addDemoData() {
     const demos = createDemoJobs();
+    const demoResumes = Object.entries(DEMO_RESUME_TEXTS)
+      .filter(([name]) => !String(resumeTextByName.get(name) ?? "").trim())
+      .map(([name, text]) => ({ name, text }));
     try {
-      await saveJobs(demos);
+      await saveJobsAndResumes(demos, demoResumes);
       setJobs((current) => [...current, ...demos]);
+      setSavedResumes((current) => {
+        const demoResumesByName = new Map(
+          demoResumes.map((resume) => [resume.name, resume]),
+        );
+        const existingNames = new Set(current.map((resume) => resume.name));
+        return [
+          ...current.map((resume) => demoResumesByName.get(resume.name) ?? resume),
+          ...demoResumes.filter((resume) => !existingNames.has(resume.name)),
+        ];
+      });
       notify("Added 8 demo applications. Each is labelled [DEMO] in its notes.");
     } catch (error) {
       console.error("Could not add demo applications.", error);
@@ -515,7 +603,7 @@ export default function App() {
         updatedCount: importedJobs.length - addedCount,
       });
     } catch (error) {
-      console.error("Could not validate the imported backup.", error);
+      console.warn("Could not validate the imported backup.", error);
       notify(`Import failed: ${error.message}`, { type: "error" });
     }
   }
@@ -611,7 +699,7 @@ export default function App() {
               className="button button-secondary"
               onClick={addDemoData}
               disabled={hasDemoJobs}
-              title={hasDemoJobs ? "Demo jobs are already loaded" : "Adds seven clearly labelled examples"}
+              title={hasDemoJobs ? "Demo jobs are already loaded" : "Adds eight clearly labelled examples"}
             >
               Load demo data
             </button>
@@ -699,6 +787,7 @@ export default function App() {
                     <option value="date-newest">Newest first</option>
                     <option value="date-oldest">Oldest first</option>
                     <option value="priority">Priority</option>
+                    <option value="best-match">Best match</option>
                   </select>
                 </label>
               </div>
@@ -741,6 +830,7 @@ export default function App() {
           ) : view === "Board" ? (
             <Board
               jobs={visibleJobs}
+              matchScores={matchScores}
               onMove={moveJob}
               onEdit={(job) => setModal({ open: true, job })}
               onDelete={setDeleteCandidate}
@@ -748,6 +838,8 @@ export default function App() {
           ) : (
             <TableView
               jobs={visibleJobs}
+              matchScores={matchScores}
+              sortMode={sortMode}
               onEdit={(job) => setModal({ open: true, job })}
               onDelete={setDeleteCandidate}
             />
@@ -764,8 +856,10 @@ export default function App() {
         <JobModal
           job={modal.job}
           resumes={resumes}
+          savedResumes={savedResumes}
           onClose={() => setModal({ open: false, job: null })}
           onSave={saveApplication}
+          onSaveResume={saveResumeText}
           onDownloadRound={exportRoundCalendar}
         />
       )}
