@@ -8,7 +8,7 @@ import {
 import { STATUSES, STATUS_COLORS } from "../constants";
 import Column from "./Column";
 
-export default function Board({ jobs, onMove, onEdit, onDelete }) {
+export default function Board({ jobs, matchScores, onMove, onEdit, onDelete }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor),
@@ -33,6 +33,7 @@ export default function Board({ jobs, onMove, onEdit, onDelete }) {
               status={status}
               color={STATUS_COLORS[status]}
               jobs={jobs.filter((job) => job.status === status)}
+              matchScores={matchScores}
               onEdit={onEdit}
               onDelete={onDelete}
             />
