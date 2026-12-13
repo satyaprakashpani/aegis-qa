@@ -10,6 +10,10 @@ dist/
 build/
 *.tsbuildinfo
 npm-debug.log*
+.vercel/
+.vite/
+*.local
+
 
 # Playwright
 test-results/

@@ -1,0 +1,23 @@
+[project]
+name = "aegis-qa"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Satyaprakash", email = "satyaprakashpani@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "deepeval>=4.3.7",
+    "langchain>=1.3.18",
+    "langchain-community>=0.4.2",
+    "langflow>=1.14.0",
+    "ragas>=0.4.4",
+]
+
+[project.scripts]
+aegis-qa = "aegis_qa:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
