@@ -5,12 +5,12 @@ name = "Pramod"
 isMale = True
 
 # Type
-print(type(_pramod))
-print(type(pi))
-print(type(isMale))
+print("Type of _pramod:", type(_pramod))
+print("Type of pi:", type(pi))
+print("Type of isMale:", type(isMale))
 
 complex_number = 2 + 3j
-print(complex_number)
-print(complex_number.real)
-print(complex_number.imag)
-print(type(complex_number))
+print("Complex number:", complex_number)
+print("Real part:", complex_number.real)
+print("Imaginary part:", complex_number.imag)
+print("Type of complex number:", type(complex_number))
