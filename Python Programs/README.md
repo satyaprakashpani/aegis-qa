@@ -9,7 +9,7 @@ This folder contains standalone examples and exercises for learning Python funda
 - **Literals and input:** strings, numbers, escape sequences, type conversion, and user input.
 - **Operators:** arithmetic, comparison, logical, power, increment/decrement patterns, ternary expressions, and membership checks.
 - **Conditions:** `if`/`else` branching, nested conditions, finding the maximum of several numbers, and assigning a letter grade.
-- **Loops:** repeating steps and working through simple exercises.
+- **Loops:** `for` and `while` loops, `range()` with different start/stop/step values, loop counters and conditions, and controlling loop flow with `break`, `continue`, and `pass`. Exercises include counting even numbers and filtering items.
 - **Functions:** defining reusable operations and practicing factorial and variable swapping.
 - **Coding practice:** greeting a user and printing a multiplication table.
 
