@@ -39,6 +39,17 @@ The name suits an autonomous quality system because AEGIS is intended to provide
 
 I started with standalone learning projects covering LLM basics and prompt engineering, then explored Claude skills such as a test-plan creator and an API response validator. I’m bringing those experiments together into AEGIS: a framework for applying agentic workflows to software quality.
 
+## Python Learning Examples
+
+The `Python Programs` folder contains standalone examples for learning Python fundamentals. The current list examples cover list basics and indexing, built-in and method operations, copying, popping and clearing elements, searching and counting values, sorting, and numeric functions.
+
+- [List examples and concepts](Python%20Programs/List/)
+- [List functions reference](Python%20Programs/List/list_functions.md)
+- [Basic list creation and indexing](Python%20Programs/List/090_list_example.py)
+- [List mutation and copy methods](Python%20Programs/List/091_list_functions.py)
+- [Pop, clear, and removal operations](Python%20Programs/List/092_list_advance.py)
+- [Search, sorting, membership, and numeric operations](Python%20Programs/List/093_list_advance.py)
+
 ## Vibe Coding: Jira Test Plan Generator
 
 The Vibe Coding project is a standalone prototype, not an integrated AEGIS framework feature. It provides a React interface and a Node.js/Express backend that reads a Jira issue, uses Groq to generate a test plan from the supplied template, and displays the formatted result. The generator checks required sections and test-scenario rows, and flags incomplete output rather than presenting it as a complete plan.
