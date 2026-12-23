@@ -16,6 +16,10 @@ This folder contains standalone examples and exercises for learning Python funda
 - **Lambda expressions:** using anonymous functions for multiplication, sums, and even-or-odd checks, comparing lambdas with named functions, and sorting test results by status and duration.
 - **Coding practice:** greeting a user, printing a multiplication table, and working with lists to find maximum/minimum values, count element frequencies, and identify duplicates. A maximum-in-list exercise also reads input from standard input.
 
+## Lists
+
+The [List folder](List/) contains standalone examples covering list creation, indexing, built-in functions, and common list methods. The examples demonstrate adding and removing items, copying, searching and counting, sorting, membership checks, and numeric operations. See the [list functions reference](List/list_functions.md) for a summary of the operations.
+
 ## Running a program
 
 Run a script from the repository root with Python. For example:
