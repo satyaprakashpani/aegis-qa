@@ -12,7 +12,7 @@ This directory contains standalone Python examples and exercises, organized by t
 - **[Loops](Loops/):** `for` and `while`, `range()`, and loop control with `break`, `continue`, and `pass`.
 - **[Pattern matching](Match/):** `match`/`case` examples, including alternatives and guards.
 - **[Functions](Functions/):** function definitions, parameters, return values, scope, and the `main` entry-point pattern.
-- **[Object-oriented programming](OOPs/):** classes and objects, attributes and methods, constructors, instance data, encapsulation and access conventions, and simple calculator and user-input examples.
+- **[Object-oriented programming](OOPs/):** classes and objects, attributes and methods, constructors, instance data, class and local scope, the LEGB name-resolution rule, encapsulation and access conventions, and simple calculator and user-input examples.
 - **[Decorators](Decorators/):** function wrappers, composition, logging, and timing examples.
 - **[Lambda expressions](Lambada%20Expression/):** anonymous functions and sorting examples.
 - **[Lists](List/):** list creation, indexing, built-in functions, and list methods for modifying, searching, and sorting. See the [list functions reference](List/list_functions.md).
