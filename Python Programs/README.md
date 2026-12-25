@@ -18,6 +18,7 @@ This directory contains standalone Python examples and exercises, organized by t
 - **[Lists](List/):** list creation, indexing, built-in functions, and list methods for modifying, searching, and sorting. See the [list functions reference](List/list_functions.md).
 - **[Tuples](Touples/):** tuple creation, single-element and mixed-type tuples, immutability, and conversions between lists and tuples.
 - **[Sets](SET/):** unique values, list-to-set conversion, adding and iterating over elements, set operations, and immutable `frozenset` values.
+- **[Dictionaries](Dictionary/):** creating and updating key-value mappings, CRUD operations, nested dictionaries, comparisons, merging, and character-frequency counting.
 - **[Coding practice](Coding%20Practice/):** small exercises, including user input, multiplication tables, and list problems.
 
 ## Running a program
